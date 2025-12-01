@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bingo 2.0</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#ffd166;
+      --muted:#94a3b8;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg,#071029 0%, #0b1b2b 100%);
+      color:#e6eef8;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .container{
+      width:920px;
+      max-width:98%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:28px;
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:18px;
+      align-items:start;
+    }
+
+    .header{
+      grid-column:1/-1;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .title{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:10px;
+      background: linear-gradient(135deg,var(--accent), #ff7b7b);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:800;
+      color:#081018;
+      font-size:20px;
+      box-shadow: 0 6px 18px rgba(255,150,50,0.08);
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    /* main card */
+    .main {
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius:12px;
+      padding:22px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      min-height:320px;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .number-card{
+      width:320px;
+      max-width:92%;
+      height:200px;
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: inset 0 -6px 18px rgba(0,0,0,0.35);
+      position:relative;
+      perspective:1000px;
+    }
+
+    .num-face{
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:96px;
+      font-weight:800;
+      letter-spacing:2px;
+      color:#081018;
+      background:linear-gradient(180deg, #ffffff, #ffeab8);
+      border-radius:10px;
+      transform-style:preserve-3d;
+      backface-visibility: hidden;
+      transition: transform 700ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    /* flipping animation: we will toggle .flip on container */
+    .number-card.flip .num-face{
+      transform: rotateX(-180deg) scale(0.98);
+      transition: transform 700ms cubic-bezier(.2,.9,.2,1);
+    }
+
+    .controls{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .btn{
+      background:linear-gradient(180deg,#1f6feb,#0b4bd6);
+      color:white;
+      padding:12px 18px;
+      border-radius:10px;
+      border:0;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 8px 20px rgba(13,46,122,0.25);
+      transition: transform 160ms ease;
+    }
+    .btn:active{transform:translateY(2px)}
+    .btn.secondary{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.06);
+      color:var(--muted);
+      box-shadow:none;
+      font-weight:600;
+    }
+
+    .sidebar{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius:12px;
+      padding:18px;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .option-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    label{font-size:14px;color:var(--muted)}
+    .history{
+      margin-top:8px;
+      background:var(--glass);
+      border-radius:8px;
+      padding:10px;
+      min-height:120px;
+      max-height:320px;
+      overflow:auto;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .history .item{
+      padding:6px 8px;
+      border-radius:6px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      margin-bottom:6px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    }
+    .history .num-badge{
+      width:36px;height:36px;border-radius:8px;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;color:#081018;background:#ffd166;
+    }
+
+    footer.small{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+
+    /* responsive */
+    @media(max-width:880px){
+      .container{grid-template-columns:1fr; padding:18px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="Bingo 2.0 random number generator">
+    <div class="header">
+      <div class="title">
+        <div class="logo">B2</div>
+        <div>
+          <h1>Bingo 2.0</h1>
+          <p class="lead">Random numbers 1–100 — press DRAW to get a new number with animation</p>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--muted)">Made for classroom & parties</div>
+      </div>
+    </div>
+
+    <main class="main" aria-live="polite">
+      <div class="number-card" id="numberCard" aria-hidden="false">
+        <div class="num-face" id="numFace">—</div>
+      </div>
+
+      <div class="controls" role="group" aria-label="Controls">
+        <button class="btn" id="drawBtn" aria-describedby="drawDesc">DRAW</button>
+        <button class="btn secondary" id="quickBtn">Quick draw</button>
+        <button class="btn secondary" id="resetBtn">Reset</button>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:13px">
+        <span id="statusText">No numbers drawn yet.</span>
+        <div id="drawDesc" style="display:none">Draw a new random number from 1 to 100</div>
+      </div>
+
+      <footer class="small">Tip: use "Quick draw" for instant change without flip animation.</footer>
+    </main>
+
+    <aside class="sidebar" aria-label="Options & History">
+      <div class="option-row">
+        <label for="noRepeat">No-repeat mode</label>
+        <input type="checkbox" id="noRepeat" title="Avoid repeating numbers until all 100 are used">
+      </div>
+
+      <div class="option-row">
+        <label for="animateToggle">Use flip animation</label>
+        <input type="checkbox" id="animateToggle" checked>
+      </div>
+
+      <div style="font-weight:700;color:var(--muted);font-size:13px">History</div>
+      <div class="history" id="historyList" aria-live="polite">
+        <!-- items added here -->
+      </div>
+
+      <div style="margin-top:auto">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Controls</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn secondary" id="exportBtn">Export CSV</button>
+          <button class="btn" id="shuffleReset">Shuffle & Reset</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Bingo2.0 - Random numbers 1..100 with animation and no-repeat option
+    (function(){
+      const drawBtn = document.getElementById('drawBtn');
+      const quickBtn = document.getElementById('quickBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const shuffleReset = document.getElementById('shuffleReset');
+      const exportBtn = document.getElementById('exportBtn');
+      const numFace = document.getElementById('numFace');
+      const card = document.getElementById('numberCard');
+      const historyList = document.getElementById('historyList');
+      const statusText = document.getElementById('statusText');
+      const noRepeatCheckbox = document.getElementById('noRepeat');
+      const animateToggle = document.getElementById('animateToggle');
+
+      // state
+      let history = [];
+      let pool = Array.from({length:100}, (_,i)=>i+1); // numbers 1..100
+
+      // helper: shuffle array (Fisher-Yates)
+      function shuffle(arr){
+        for(let i = arr.length -1; i>0; i--){
+          const j = Math.floor(Math.random()* (i+1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+      }
+
+      // draw random number (respects no-repeat if enabled)
+      function drawNumber({animated=true} = {}){
+        if(noRepeatCheckbox.checked){
+          if(pool.length === 0){
+            statusText.textContent = 'All numbers have been drawn. Reset to start again.';
+            return null;
+          }
+          // take one from pool (random index)
+          const idx = Math.floor(Math.random() * pool.length);
+          const value = pool.splice(idx,1)[0];
+          pushNumber(value, animated);
+          return value;
+        } else {
+          const value = Math.floor(Math.random()*100)+1;
+          pushNumber(value, animated);
+          return value;
+        }
+      }
+
+      function pushNumber(value, animated){
+        // add to history
+        history.unshift(value);
+        // update history UI
+        renderHistory();
+        // update status
+        statusText.textContent = 'Last drawn: ' + value;
+        // animate change
+        if(animated && animateToggle.checked){
+          // trigger flip
+          card.classList.add('flip');
+          // show a subtle placeholder during half-rotation for better effect
+          setTimeout(()=> {
+            numFace.textContent = value;
+          }, 350);
+          setTimeout(()=> {
+            card.classList.remove('flip');
+          }, 760);
+        } else {
+          // instant
+          numFace.style.transition = 'none';
+          numFace.textContent = value;
+          // restore transition after a tick
+          setTimeout(()=> { numFace.style.transition = ''; }, 50);
+        }
+      }
+
+      function renderHistory(){
+        historyList.innerHTML = '';
+        if(history.length === 0){
+          historyList.innerHTML = '<div style="color:var(--muted);font-size:13px">No numbers yet.</div>';
+          return;
+        }
+        // show up to 50 recent
+        const maxShow = 50;
+        history.slice(0, maxShow).forEach((n, idx) => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          const left = document.createElement('div');
+          left.style.display='flex';
+          left.style.gap='10px';
+          left.style.alignItems='center';
+          const badge = document.createElement('div');
+          badge.className = 'num-badge';
+          badge.textContent = n;
+          const txt = document.createElement('div');
+          txt.style.color = 'var(--muted)';
+          txt.style.fontSize='13px';
+          txt.textContent = `#${history.length - idx} • Drawn`;
+          left.appendChild(badge);
+          left.appendChild(txt);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'btn secondary';
+          removeBtn.style.padding='6px 8px';
+          removeBtn.textContent = 'Remove';
+          removeBtn.addEventListener('click', () => {
+            // remove this occurrence from history (first match)
+            const i = history.indexOf(n);
+            if(i > -1) history.splice(i,1);
+            renderHistory();
+          });
+
+          div.appendChild(left);
+          div.appendChild(removeBtn);
+          historyList.appendChild(div);
+        });
+      }
+
+      // reset everything
+      function resetEverything(){
+        history = [];
+        pool = Array.from({length:100}, (_,i)=>i+1);
+        numFace.textContent = '—';
+        statusText.textContent = 'Reset. Ready to draw.';
+        renderHistory();
+      }
+
+      // shuffle & reset: shuffle pool so no-repeat mode has new order and clear history
+      function shuffleAndReset(){
+        pool = Array.from({length:100}, (_,i)=>i+1);
+        shuffle(pool);
+        history = [];
+        numFace.textContent = '—';
+        statusText.textContent = 'Shuffled & reset. Use Draw to start.';
+        renderHistory();
+      }
+
+      // export CSV
+      function exportCSV(){
+        if(history.length === 0){
+          alert('No numbers to export.');
+          return;
+        }
+        const header = 'order,number\\n';
+        const rows = history.map((n,i) => `${i+1},${n}`).join('\\n');
+        const csv = header + rows;
+        const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'bingo2_history.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // Event listeners
+      drawBtn.addEventListener('click', ()=> {
+        // disable button briefly to avoid spam
+        drawBtn.disabled = true;
+        drawNumber({animated:true});
+        setTimeout(()=> drawBtn.disabled = false, 800);
+      });
+
+      quickBtn.addEventListener('click', ()=> {
+        drawNumber({animated:false});
+      });
+
+      resetBtn.addEventListener('click', ()=> {
+        const ok = confirm('Reset history and pool?');
+        if(ok) resetEverything();
+      });
+
+      shuffleReset.addEventListener('click', ()=> {
+        const ok = confirm('Shuffle all numbers and reset history? (Useful for no-repeat mode)');
+        if(ok) shuffleAndReset();
+      });
+
+      exportBtn.addEventListener('click', ()=> exportCSV());
+
+      // keyboard support: spacebar or Enter to draw
+      window.addEventListener('keydown', (e)=> {
+        if(e.key === ' ' || e.key === 'Enter'){
+          e.preventDefault();
+          drawBtn.click();
+        }
+      });
+
+      // initial render
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
